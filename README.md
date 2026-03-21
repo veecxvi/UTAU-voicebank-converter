@@ -18,7 +18,7 @@ Convierte los archivos de una voicebank de UTAU entre **romaji** e **hiragana** 
 - 📝 `oto.ini` → convierte el nombre del archivo **y** el alias en cada línea, respetando codificación Shift-JIS
 
 ### Cómo usarlo
-1. Descarga `UTAU_Converter_v1.0_final.html`
+1. Descarga `UTAU Converter v1.0.html`
 2. Ábrelo con doble clic en tu navegador
 3. Selecciona el modo: `Romaji → ひらがな` o al revés
 4. Arrastra tu carpeta de voicebank o haz clic para seleccionarla
@@ -43,7 +43,7 @@ Automatically converts UTAU voicebank files between **romaji** and **hiragana**.
 - 📝 `oto.ini` → converts both filename **and** alias on each line, preserving Shift-JIS encoding
 
 ### How to use
-1. Download `UTAU_Converter_v1.0_final.html`
+1. Download `UTAU Converter v1.0.html`
 2. Open it by double-clicking in your browser
 3. Choose mode: `Romaji → ひらがな` or reverse
 4. Drag your voicebank folder into the box or click to select it
@@ -68,7 +68,7 @@ UTAUの音源ファイルを**ローマ字**と**ひらがな**の間で自動�
 - 📝 `oto.ini` → 各行のファイル名**とエイリアス**を変換（Shift-JIS対応）
 
 ### 使い方
-1. `UTAU_Converter_v1.0_final.html` をダウンロード
+1. `UTAU Converter v1.0.html` をダウンロード
 2. ブラウザでダブルクリックして開く
 3. モードを選択：`ローマ字 → ひらがな` またはその逆
 4. 音源フォルダをドラッグするかクリックして選択
