@@ -88,7 +88,7 @@ UTAUの音源ファイルを**ローマ字**と**ひらがな**の間で自動�
 
 ---
 
-## 👤 Credits / Créditos / クレジット
+## 👤 Credits / Credits / クレジット
 
 Made by **[@Vee_cxvi](https://twitter.com/Vee_cxvi)** · Artist & UTAU user  
 Built exploring with **Claude (Anthropic)**  
