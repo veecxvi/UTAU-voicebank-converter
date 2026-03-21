@@ -26,7 +26,7 @@ Convierte los archivos de una voicebank de UTAU entre **romaji** e **hiragana** 
 6. Descarga el ZIP → extráelo → reemplaza tu carpeta en `UTAU\voice\`
 
 ### Notas
-- Los caracteres especiales como `カ゜` o `キ゜` no se convierten (no tienen equivalente en hiragana)
+- Caracteres especiales como `カ゜` y `キ゜` no se convierten (no tienen equivalente en hiragana)
 - Diccionario basado en el `oto.ini` real de **Defoko (uta)**
 - Haz una copia de seguridad de tu voicebank antes de usarlo ⚠️
 
@@ -51,7 +51,7 @@ Automatically converts UTAU voicebank files between **romaji** and **hiragana**.
 6. Download the ZIP → extract it → replace your folder in `UTAU\voice\`
 
 ### Notes
-- Special characters like `カ゜` or `キ゜` are not converted (no hiragana equivalent)
+- Special characters like `カ゜` and `キ゜` are not converted (no hiragana equivalent)
 - Dictionary based on **Defoko (uta)**'s real `oto.ini`
 - Make a backup of your voicebank before using ⚠️
 
