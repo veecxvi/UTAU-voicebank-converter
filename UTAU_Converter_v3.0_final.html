@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UTAU Voicebank Converter</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0a0a0f;--panel:#12121a;--border:#2a2a3a;--accent:#c084fc;--accent2:#67e8f9;--text:#e8e8f0;--muted:#666680;--success:#4ade80;--error:#f87171;--warn:#fbbf24; }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:'Space Mono',monospace;min-height:100vh}
+  body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(192,132,252,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(192,132,252,0.04) 1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+  .wrapper{position:relative;z-index:1;max-width:720px;margin:0 auto;padding:36px 20px 80px}
+  header{text-align:center;margin-bottom:32px}
+  .logo-kana{font-family:'Zen Kaku Gothic New',sans-serif;font-size:2.8rem;font-weight:900;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+  .logo-sub{font-size:0.6rem;letter-spacing:0.3em;color:var(--muted);text-transform:uppercase;margin-top:6px}
+  .tag{display:inline-block;margin-top:10px;padding:3px 12px;border:1px solid var(--border);border-radius:20px;font-size:0.58rem;color:var(--accent);letter-spacing:0.12em}
+  .mode-toggle{display:flex;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:4px;margin-bottom:18px}
+  .mode-btn{flex:1;padding:10px;border:none;background:transparent;color:var(--muted);font-family:'Space Mono',monospace;font-size:0.68rem;cursor:pointer;border-radius:9px;transition:all 0.2s}
+  .mode-btn.active{background:linear-gradient(135deg,rgba(192,132,252,0.2),rgba(103,232,249,0.1));color:var(--accent);border:1px solid rgba(192,132,252,0.3)}
+  .info-box{background:rgba(103,232,249,0.04);border:1px solid rgba(103,232,249,0.15);border-radius:10px;padding:12px 16px;margin-bottom:14px;font-size:0.61rem;line-height:2;color:var(--muted)}
+  .info-box strong{color:var(--accent2)}
+  .dropzone{border:2px dashed var(--border);border-radius:16px;padding:36px 30px;text-align:center;cursor:pointer;transition:all 0.3s;background:var(--panel);margin-bottom:14px}
+  .dropzone:hover,.dropzone.drag-over{border-color:var(--accent);border-style:solid}
+  .drop-icon{font-size:2.2rem;margin-bottom:10px;display:block}
+  .drop-title{font-family:'Zen Kaku Gothic New',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:5px}
+  .drop-sub{font-size:0.62rem;color:var(--muted)}
+  .select-actions{display:flex;justify-content:center;gap:10px;margin-top:14px;flex-wrap:wrap}
+  .select-pill{padding:6px 14px;border:1px solid var(--border);border-radius:8px;background:rgba(255,255,255,0.02);color:var(--text);font-family:'Space Mono',monospace;font-size:0.6rem;cursor:pointer;transition:all 0.2s}
+  .select-pill:hover{border-color:var(--accent2);color:var(--accent2)}
+  #folderInput,#zipInput{display:none}
+  .folder-info{display:none;background:var(--panel);border:1px solid rgba(192,132,252,0.3);border-radius:12px;padding:12px 16px;margin-bottom:14px;align-items:center;gap:12px}
+  .folder-info.visible{display:flex}
+  .folder-name{font-size:0.72rem;color:var(--accent);word-break:break-all}
+  .folder-count{font-size:0.58rem;color:var(--muted);margin-top:2px}
+  .clear-btn{margin-left:auto;background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem;padding:4px;transition:color 0.2s}
+  .clear-btn:hover{color:var(--error)}
+  .convert-btn{width:100%;padding:15px;background:linear-gradient(135deg,var(--accent),#a855f7);border:none;border-radius:12px;color:white;font-family:'Space Mono',monospace;font-size:0.78rem;font-weight:700;letter-spacing:0.15em;cursor:pointer;transition:all 0.3s;margin-bottom:22px;position:relative;overflow:hidden}
+  .convert-btn:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(192,132,252,0.4)}
+  .convert-btn:disabled{opacity:0.4;cursor:not-allowed;transform:none;box-shadow:none}
+  .shimmer{position:absolute;top:0;left:-100%;width:60%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.2),transparent);animation:shimmer 2s infinite}
+  .log-panel{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px}
+  .log-header{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:0.58rem;letter-spacing:0.2em;color:var(--muted);text-transform:uppercase}
+  .log-dot{width:6px;height:6px;border-radius:50%;background:var(--muted)}
+  .log-dot.active{background:var(--success);box-shadow:0 0 6px var(--success);animation:pulse 1s infinite}
+  .log-content{max-height:230px;overflow-y:auto;font-size:0.62rem;line-height:1.8}
+  .log-content::-webkit-scrollbar{width:3px}
+  .log-content::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+  .log-line{display:block;color:var(--muted)}
+  .log-line.ok{color:var(--success)}
+  .log-line.err{color:var(--error)}
+  .log-line.info{color:var(--accent2)}
+  .log-line.warn{color:var(--warn)}
+  .log-line.section{color:var(--accent);margin-top:4px}
+  .stats{display:none;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+  .stats.visible{display:grid}
+  .stat-card{background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
+  .stat-num{font-family:'Zen Kaku Gothic New',sans-serif;font-size:1.4rem;font-weight:900}
+  .stat-num.ok{color:var(--success)}
+  .stat-num.oto{color:var(--accent)}
+  .stat-num.err{color:var(--error)}
+  .stat-label{font-size:0.52rem;color:var(--muted);letter-spacing:0.08em;text-transform:uppercase;margin-top:2px}
+  .download-section{display:none;margin-top:14px;text-align:center}
+  .download-section.visible{display:block}
+  .download-btn{display:inline-flex;align-items:center;gap:8px;padding:12px 28px;background:transparent;border:1px solid var(--success);border-radius:10px;color:var(--success);font-family:'Space Mono',monospace;font-size:0.68rem;font-weight:700;cursor:pointer;transition:all 0.2s;text-decoration:none}
+  .download-btn:hover{background:rgba(74,222,128,0.1)}
+  .note{margin-top:8px;font-size:0.58rem;color:var(--muted)}
+  @keyframes shimmer{to{left:150%}}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+
+  .about-btn {
+    position: fixed; bottom: 24px; right: 24px; z-index: 100;
+    background: var(--panel); border: 1px solid var(--border);
+    color: var(--muted); font-family: 'Space Mono', monospace;
+    font-size: 0.62rem; padding: 8px 16px; border-radius: 20px;
+    cursor: pointer; transition: all 0.2s; letter-spacing: 0.1em;
+  }
+  .about-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-overlay.visible { display: flex; }
+
+  .modal {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 20px; max-width: 600px; width: 100%;
+    max-height: 85vh; overflow-y: auto; position: relative;
+    animation: modalIn 0.3s ease;
+  }
+  .modal::-webkit-scrollbar { width: 4px; }
+  .modal::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .modal-header {
+    padding: 24px 28px 0;
+    display: flex; align-items: flex-start; justify-content: space-between;
+  }
+  .modal-title {
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-size: 1.4rem; font-weight: 900;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+  }
+  .modal-subtitle { font-size: 0.58rem; color: var(--muted); letter-spacing: 0.15em; margin-top: 4px; }
+  .modal-close {
+    background: none; border: none; color: var(--muted); font-size: 1.3rem;
+    cursor: pointer; padding: 4px 8px; transition: color 0.2s; line-height: 1;
+  }
+  .modal-close:hover { color: var(--error); }
+
+  .lang-tabs {
+    display: flex; gap: 4px; padding: 16px 28px 0;
+  }
+  .lang-tab {
+    padding: 6px 14px; border: 1px solid var(--border); border-radius: 8px;
+    background: transparent; color: var(--muted); font-family: 'Space Mono', monospace;
+    font-size: 0.62rem; cursor: pointer; transition: all 0.2s;
+  }
+  .lang-tab.active {
+    background: linear-gradient(135deg, rgba(192,132,252,0.2), rgba(103,232,249,0.1));
+    color: var(--accent); border-color: rgba(192,132,252,0.4);
+  }
+
+  .lang-content { display: none; padding: 20px 28px 28px; }
+  .lang-content.visible { display: block; }
+
+  .lang-content h3 {
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-size: 0.85rem; font-weight: 700; color: var(--accent2);
+    margin: 18px 0 8px; letter-spacing: 0.05em;
+  }
+  .lang-content h3:first-child { margin-top: 0; }
+  .lang-content p {
+    font-size: 0.64rem; color: var(--muted); line-height: 1.9;
+  }
+  .lang-content code {
+    background: rgba(192,132,252,0.1); color: var(--accent);
+    padding: 1px 6px; border-radius: 4px; font-size: 0.62rem;
+  }
+  .steps {
+    list-style: none; margin: 8px 0;
+  }
+  .steps li {
+    font-size: 0.64rem; color: var(--muted); line-height: 1.9;
+    padding-left: 20px; position: relative;
+  }
+  .steps li::before {
+    content: attr(data-n);
+    position: absolute; left: 0;
+    color: var(--accent); font-weight: 700;
+  }
+  .credit {
+    margin-top: 20px; padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 0.6rem; color: var(--muted); text-align: center; line-height: 1.8;
+  }
+  .credit a { color: var(--accent2); text-decoration: none; }
+  .credit a:hover { text-decoration: underline; }
+
+  @keyframes modalIn {
+    from { opacity: 0; transform: translateY(20px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <header>
+    <div class="logo-kana">ローマ字 ⇄ ひらがな</div>
+    <div class="logo-sub">UTAU Voicebank Converter</div>
+    <span class="tag">✦ .wav + .frq + oto.ini (Shift-JIS) ✦</span>
+  </header>
+
+  <div class="mode-toggle">
+    <button class="mode-btn active" onclick="setMode('toHiragana')">Romaji → ひらがな</button>
+    <button class="mode-btn" onclick="setMode('toRomaji')">ひらがな → Romaji</button>
+  </div>
+
+  <div class="info-box">
+    <strong>¿Qué convierte?</strong><br>
+    ✦ <strong>.wav</strong> → <code>ka.wav</code> a <code>か.wav</code><br>
+    ✦ <strong>.frq</strong> → <code>ka_wav.frq</code> a <code>か_wav.frq</code><br>
+    ✦ <strong>oto.ini</strong> → nombre de archivo Y alias, incluyendo aliases con prefijos como <code>* ka</code>
+  </div>
+
+  <div class="dropzone" id="dropzone" onclick="document.getElementById('folderInput').click()"
+       ondragover="handleDragOver(event)" ondragleave="handleDragLeave()" ondrop="handleDrop(event)">
+    <span class="drop-icon">📁</span>
+    <div class="drop-title">Arrastra aquí tu carpeta o archivo .ZIP de voicebank</div>
+    <div class="drop-sub">o elige una opción abajo — funciona con cualquier voicebank</div>
+    <div class="select-actions" onclick="event.stopPropagation()">
+      <button type="button" class="select-pill" onclick="document.getElementById('folderInput').click()">📁 Seleccionar carpeta</button>
+      <button type="button" class="select-pill" onclick="document.getElementById('zipInput').click()">🗜️ Seleccionar archivo .ZIP</button>
+    </div>
+  </div>
+  <input type="file" id="folderInput" webkitdirectory multiple onchange="handleFiles(this.files)">
+  <input type="file" id="zipInput" accept=".zip,application/zip" onchange="handleFiles(this.files)">
+
+  <div class="folder-info" id="folderInfo">
+    <span style="font-size:1.3rem">🎵</span>
+    <div>
+      <div class="folder-name" id="folderName">—</div>
+      <div class="folder-count" id="folderCount">—</div>
+    </div>
+    <button class="clear-btn" onclick="clearFolder()">✕</button>
+  </div>
+
+  <button class="convert-btn" id="convertBtn" onclick="convert()" disabled>
+    <span class="shimmer"></span>CONVERTIR VOICEBANK
+  </button>
+
+  <div class="log-panel">
+    <div class="log-header">
+      <div class="log-dot" id="logDot"></div>
+      <span>LOG DE CONVERSIÓN</span>
+    </div>
+    <div class="log-content" id="logContent">
+      <span class="log-line info">// Selecciona la carpeta o el ZIP de tu voicebank para comenzar</span>
+    </div>
+    <div class="stats" id="stats">
+      <div class="stat-card"><div class="stat-num ok" id="statWav">0</div><div class="stat-label">.wav</div></div>
+      <div class="stat-card"><div class="stat-num ok" id="statFrq">0</div><div class="stat-label">.frq</div></div>
+      <div class="stat-card"><div class="stat-num oto" id="statOto">0</div><div class="stat-label">oto líneas</div></div>
+      <div class="stat-card"><div class="stat-num err" id="statErr">0</div><div class="stat-label">errores</div></div>
+    </div>
+    <div class="download-section" id="downloadSection">
+      <a class="download-btn" id="downloadLink" href="#" download>⬇ DESCARGAR VOICEBANK CONVERTIDA</a>
+      <div class="note">Extrae el ZIP y reemplaza tu carpeta en UTAU\voice\ ✦</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════
+//  UTAU VOICEBANK CONVERTER — versión offline completa
+// ══════════════════════════════════════════════════════
+
+// ── Minimal Shift-JIS codec (solo hiragana + katakana) ──
+const SJIS_ENC={"ぁ":[130,159],"あ":[130,160],"ぃ":[130,161],"い":[130,162],"ぅ":[130,163],"う":[130,164],"ぇ":[130,165],"え":[130,166],"ぉ":[130,167],"お":[130,168],"か":[130,169],"が":[130,170],"き":[130,171],"ぎ":[130,172],"く":[130,173],"ぐ":[130,174],"け":[130,175],"げ":[130,176],"こ":[130,177],"ご":[130,178],"さ":[130,179],"ざ":[130,180],"し":[130,181],"じ":[130,182],"す":[130,183],"ず":[130,184],"せ":[130,185],"ぜ":[130,186],"そ":[130,187],"ぞ":[130,188],"た":[130,189],"だ":[130,190],"ち":[130,191],"ぢ":[130,192],"っ":[130,193],"つ":[130,194],"づ":[130,195],"て":[130,196],"で":[130,197],"と":[130,198],"ど":[130,199],"な":[130,200],"に":[130,201],"ぬ":[130,202],"ね":[130,203],"の":[130,204],"は":[130,205],"ば":[130,206],"ぱ":[130,207],"ひ":[130,208],"び":[130,209],"ぴ":[130,210],"ふ":[130,211],"ぶ":[130,212],"ぷ":[130,213],"へ":[130,214],"べ":[130,215],"ぺ":[130,216],"ほ":[130,217],"ぼ":[130,218],"ぽ":[130,219],"ま":[130,220],"み":[130,221],"む":[130,222],"め":[130,223],"も":[130,224],"ゃ":[130,225],"や":[130,226],"ゅ":[130,227],"ゆ":[130,228],"ょ":[130,229],"よ":[130,230],"ら":[130,231],"り":[130,232],"る":[130,233],"れ":[130,234],"ろ":[130,235],"ゎ":[130,236],"わ":[130,237],"ゐ":[130,238],"ゑ":[130,239],"を":[130,240],"ん":[130,241],"ァ":[131,64],"ア":[131,65],"ィ":[131,66],"イ":[131,67],"ゥ":[131,68],"ウ":[131,69],"ェ":[131,70],"エ":[131,71],"ォ":[131,72],"オ":[131,73],"カ":[131,74],"ガ":[131,75],"キ":[131,76],"ギ":[131,77],"ク":[131,78],"グ":[131,79],"ケ":[131,80],"ゲ":[131,81],"コ":[131,82],"ゴ":[131,83],"サ":[131,84],"ザ":[131,85],"シ":[131,86],"ジ":[131,87],"ス":[131,88],"ズ":[131,89],"セ":[131,90],"ゼ":[131,91],"ソ":[131,92],"ゾ":[131,93],"タ":[131,94],"ダ":[131,95],"チ":[131,96],"ヂ":[131,97],"ッ":[131,98],"ツ":[131,99],"ヅ":[131,100],"テ":[131,101],"デ":[131,102],"ト":[131,103],"ド":[131,104],"ナ":[131,105],"ニ":[131,106],"ヌ":[131,107],"ネ":[131,108],"ノ":[131,109],"ハ":[131,110],"バ":[131,111],"パ":[131,112],"ヒ":[131,113],"ビ":[131,114],"ピ":[131,115],"フ":[131,116],"ブ":[131,117],"プ":[131,118],"ヘ":[131,119],"ベ":[131,120],"ペ":[131,121],"ホ":[131,122],"ボ":[131,123],"ポ":[131,124],"マ":[131,125],"ミ":[131,126],"ム":[131,128],"メ":[131,129],"モ":[131,130],"ャ":[131,131],"ヤ":[131,132],"ュ":[131,133],"ユ":[131,134],"ョ":[131,135],"ヨ":[131,136],"ラ":[131,137],"リ":[131,138],"ル":[131,139],"レ":[131,140],"ロ":[131,141],"ヮ":[131,142],"ワ":[131,143],"ヰ":[131,144],"ヱ":[131,145],"ヲ":[131,146],"ン":[131,147],"ヴ":[131,148],"ヵ":[131,149],"ヶ":[131,150],"・":[129,69],"ー":[129,91],"ヽ":[129,82],"ヾ":[129,83]};
+const SJIS_DEC={33439:"ぁ",33440:"あ",33441:"ぃ",33442:"い",33443:"ぅ",33444:"う",33445:"ぇ",33446:"え",33447:"ぉ",33448:"お",33449:"か",33450:"が",33451:"き",33452:"ぎ",33453:"く",33454:"ぐ",33455:"け",33456:"げ",33457:"こ",33458:"ご",33459:"さ",33460:"ざ",33461:"し",33462:"じ",33463:"す",33464:"ず",33465:"せ",33466:"ぜ",33467:"そ",33468:"ぞ",33469:"た",33470:"だ",33471:"ち",33472:"ぢ",33473:"っ",33474:"つ",33475:"づ",33476:"て",33477:"で",33478:"と",33479:"ど",33480:"な",33481:"に",33482:"ぬ",33483:"ね",33484:"の",33485:"は",33486:"ば",33487:"ぱ",33488:"ひ",33489:"び",33490:"ぴ",33491:"ふ",33492:"ぶ",33493:"ぷ",33494:"へ",33495:"べ",33496:"ぺ",33497:"ほ",33498:"ぼ",33499:"ぽ",33500:"ま",33501:"み",33502:"む",33503:"め",33504:"も",33505:"ゃ",33506:"や",33507:"ゅ",33508:"ゆ",33509:"ょ",33510:"よ",33511:"ら",33512:"り",33513:"る",33514:"れ",33515:"ろ",33516:"ゎ",33517:"わ",33518:"ゐ",33519:"ゑ",33520:"を",33521:"ん",33600:"ァ",33601:"ア",33602:"ィ",33603:"イ",33604:"ゥ",33605:"ウ",33606:"ェ",33607:"エ",33608:"ォ",33609:"オ",33610:"カ",33611:"ガ",33612:"キ",33613:"ギ",33614:"ク",33615:"グ",33616:"ケ",33617:"ゲ",33618:"コ",33619:"ゴ",33620:"サ",33621:"ザ",33622:"シ",33623:"ジ",33624:"ス",33625:"ズ",33626:"セ",33627:"ゼ",33628:"ソ",33629:"ゾ",33630:"タ",33631:"ダ",33632:"チ",33633:"ヂ",33634:"ッ",33635:"ツ",33636:"ヅ",33637:"テ",33638:"デ",33639:"ト",33640:"ド",33641:"ナ",33642:"ニ",33643:"ヌ",33644:"ネ",33645:"ノ",33646:"ハ",33647:"バ",33648:"パ",33649:"ヒ",33650:"ビ",33651:"ピ",33652:"フ",33653:"ブ",33654:"プ",33655:"ヘ",33656:"ベ",33657:"ペ",33658:"ホ",33659:"ボ",33660:"ポ",33661:"マ",33662:"ミ",33664:"ム",33665:"メ",33666:"モ",33667:"ャ",33668:"ヤ",33669:"ュ",33670:"ユ",33671:"ョ",33672:"ヨ",33673:"ラ",33674:"リ",33675:"ル",33676:"レ",33677:"ロ",33678:"ヮ",33679:"ワ",33680:"ヰ",33681:"ヱ",33682:"ヲ",33683:"ン",33684:"ヴ",33685:"ヵ",33686:"ヶ",33093:"・",33115:"ー",33106:"ヽ",33107:"ヾ"};
+
+function decodeSJIS(uint8) {
+  let out = '', i = 0;
+  while (i < uint8.length) {
+    const b1 = uint8[i];
+    if (b1 < 0x80) { out += String.fromCharCode(b1); i++; continue; }
+    if ((b1 >= 0x81 && b1 <= 0x9F) || (b1 >= 0xE0 && b1 <= 0xFC)) {
+      const b2 = uint8[i+1] || 0;
+      const key = b1*256 + b2;
+      out += SJIS_DEC[key] || '?';
+      i += 2; continue;
+    }
+    if (b1 >= 0xA1 && b1 <= 0xDF) { out += String.fromCharCode(0xFF61 + b1 - 0xA1); i++; continue; }
+    out += String.fromCharCode(b1); i++;
+  }
+  return out;
+}
+
+function encodeSJIS(str) {
+  const out = [];
+  for (const ch of str) {
+    const code = ch.charCodeAt(0);
+    if (code < 0x80) { out.push(code); continue; }
+    const enc = SJIS_ENC[ch];
+    if (enc) { out.push(enc[0], enc[1]); continue; }
+    if (code >= 0xFF61 && code <= 0xFF9F) { out.push(code - 0xFF61 + 0xA1); continue; }
+    out.push(0x3F);
+  }
+  return new Uint8Array(out);
+}
+
+function detectEncoding(bytes) {
+  for (let i = 0; i < bytes.length - 1; i++) {
+    if (bytes[i] === 0x82 && bytes[i+1] >= 0xA0 && bytes[i+1] <= 0xF1) return 'SJIS';
+  }
+  if (bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) return 'UTF8';
+  return 'SJIS';
+}
+
+// ── Minimal ZIP reader (offline, sin dependencias externas) ──
+async function extractZipFiles(zipFile) {
+  const buffer = await zipFile.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  const view = new DataView(buffer);
+  const utf8Decoder = new TextDecoder('utf-8', { fatal: false });
+  const zipBaseName = zipFile.name.replace(/\.zip$/i, '') || 'voicebank';
+
+  let eocdOffset = -1;
+  const minOffset = Math.max(0, bytes.length - 65558);
+  for (let i = bytes.length - 22; i >= minOffset; i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocdOffset = i;
+      break;
+    }
+  }
+  if (eocdOffset === -1) throw new Error('Archivo ZIP inválido o dañado');
+
+  const totalEntries = view.getUint16(eocdOffset + 10, true);
+  let cdOffset = view.getUint32(eocdOffset + 16, true);
+  const rawEntries = [];
+
+  for (let i = 0; i < totalEntries; i++) {
+    if (cdOffset + 46 > bytes.length || view.getUint32(cdOffset, true) !== 0x02014b50) break;
+    const flags = view.getUint16(cdOffset + 8, true);
+    const method = view.getUint16(cdOffset + 10, true);
+    const compSize = view.getUint32(cdOffset + 20, true);
+    const nameLen = view.getUint16(cdOffset + 28, true);
+    const extraLen = view.getUint16(cdOffset + 30, true);
+    const commentLen = view.getUint16(cdOffset + 32, true);
+    const localHeaderOffset = view.getUint32(cdOffset + 42, true);
+
+    const nameBytes = bytes.slice(cdOffset + 46, cdOffset + 46 + nameLen);
+    const isUtf8 = (flags & 0x0800) !== 0;
+    const entryName = (isUtf8 ? utf8Decoder.decode(nameBytes) : decodeSJIS(nameBytes)).replace(/\\/g, '/');
+
+    cdOffset += 46 + nameLen + extraLen + commentLen;
+
+    if (entryName.endsWith('/') || !entryName) continue;
+    if (entryName.startsWith('__MACOSX/') || entryName.endsWith('.DS_Store')) continue;
+
+    if (localHeaderOffset + 30 > bytes.length || view.getUint32(localHeaderOffset, true) !== 0x04034b50) continue;
+    const localNameLen = view.getUint16(localHeaderOffset + 26, true);
+    const localExtraLen = view.getUint16(localHeaderOffset + 28, true);
+    const dataStart = localHeaderOffset + 30 + localNameLen + localExtraLen;
+    const compData = bytes.slice(dataStart, dataStart + compSize);
+
+    let fileData;
+    if (method === 0) {
+      fileData = compData;
+    } else if (method === 8) {
+      if (typeof DecompressionStream === 'undefined') {
+        throw new Error('Tu navegador no soporta descompresión deflate');
+      }
+      const ds = new DecompressionStream('deflate-raw');
+      const writer = ds.writable.getWriter();
+      writer.write(compData);
+      writer.close();
+      const decompressedBuf = await new Response(ds.readable).arrayBuffer();
+      fileData = new Uint8Array(decompressedBuf);
+    } else {
+      throw new Error('Método de compresión ZIP no soportado (' + method + ')');
+    }
+
+    rawEntries.push({ path: entryName, data: fileData });
+  }
+
+  const topFolders = new Set(rawEntries.map(e => e.path.includes('/') ? e.path.split('/')[0] : ''));
+  const hasSingleRoot = topFolders.size === 1 && !topFolders.has('');
+
+  return rawEntries.map(entry => {
+    const cleanPath = entry.path.replace(/^\/+/, '');
+    const fullPath = hasSingleRoot ? cleanPath : (zipBaseName + '/' + cleanPath);
+    const fileName = fullPath.split('/').pop();
+    return {
+      name: fileName,
+      size: entry.data.byteLength,
+      webkitRelativePath: fullPath,
+      arrayBuffer: async () => entry.data.buffer.slice(entry.data.byteOffset, entry.data.byteOffset + entry.data.byteLength)
+    };
+  });
+}
+
+// ── Minimal ZIP builder ──
+class MiniZip {
+  constructor() { this.files = []; }
+  async addFile(path, data) {
+    let bytes;
+    if (typeof data === 'string') bytes = new TextEncoder().encode(data);
+    else if (data instanceof ArrayBuffer) bytes = new Uint8Array(data);
+    else bytes = data;
+    this.files.push({ path, bytes: bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes) });
+  }
+  async build() {
+    const encoder = new TextEncoder();
+    const parts = [];
+    const centralDir = [];
+    let offset = 0;
+    for (const file of this.files) {
+      const pathBytes = encoder.encode(file.path);
+      const crc = crc32(file.bytes);
+      const size = file.bytes.length;
+      const localHeader = new Uint8Array(30 + pathBytes.length);
+      const lv = new DataView(localHeader.buffer);
+      lv.setUint32(0, 0x04034b50, true);
+      lv.setUint16(4, 20, true);
+      lv.setUint16(6, 0x0800, true);
+      lv.setUint16(8, 0, true);
+      lv.setUint16(10, 0, true);
+      lv.setUint16(12, 0, true);
+      lv.setUint32(14, crc, true);
+      lv.setUint32(18, size, true);
+      lv.setUint32(22, size, true);
+      lv.setUint16(26, pathBytes.length, true);
+      lv.setUint16(28, 0, true);
+      localHeader.set(pathBytes, 30);
+      parts.push(localHeader);
+      parts.push(file.bytes);
+      const cdEntry = new Uint8Array(46 + pathBytes.length);
+      const cv = new DataView(cdEntry.buffer);
+      cv.setUint32(0, 0x02014b50, true);
+      cv.setUint16(4, 20, true);
+      cv.setUint16(6, 20, true);
+      cv.setUint16(8, 0x0800, true);
+      cv.setUint16(10, 0, true);
+      cv.setUint16(12, 0, true);
+      cv.setUint16(14, 0, true);
+      cv.setUint32(16, crc, true);
+      cv.setUint32(20, size, true);
+      cv.setUint32(24, size, true);
+      cv.setUint16(28, pathBytes.length, true);
+      cv.setUint16(30, 0, true);
+      cv.setUint16(32, 0, true);
+      cv.setUint16(34, 0, true);
+      cv.setUint16(36, 0, true);
+      cv.setUint32(38, 0, true);
+      cv.setUint32(42, offset, true);
+      cdEntry.set(pathBytes, 46);
+      centralDir.push(cdEntry);
+      offset += localHeader.length + size;
+    }
+    const cdSize = centralDir.reduce((s, e) => s + e.length, 0);
+    const eocd = new Uint8Array(22);
+    const ev = new DataView(eocd.buffer);
+    ev.setUint32(0, 0x06054b50, true);
+    ev.setUint16(4, 0, true);
+    ev.setUint16(6, 0, true);
+    ev.setUint16(8, this.files.length, true);
+    ev.setUint16(10, this.files.length, true);
+    ev.setUint32(12, cdSize, true);
+    ev.setUint32(16, offset, true);
+    ev.setUint16(20, 0, true);
+    const allParts = [...parts, ...centralDir, eocd];
+    const totalSize = allParts.reduce((s, p) => s + p.length, 0);
+    const result = new Uint8Array(totalSize);
+    let pos = 0;
+    for (const p of allParts) { result.set(p, pos); pos += p.length; }
+    return result;
+  }
+}
+function crc32(data) {
+  let crc = 0xFFFFFFFF;
+  for (let i = 0; i < data.length; i++) {
+    crc ^= data[i];
+    for (let j = 0; j < 8; j++) {
+      crc = (crc & 1) ? (0xEDB88320 ^ (crc >>> 1)) : (crc >>> 1);
+    }
+  }
+  return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+const JSZip = class {
+  constructor() { this._zip = new MiniZip(); this._files = {}; }
+  file(path, data) { this._files[path] = data; }
+  async generateAsync({ type }) {
+    for (const [path, data] of Object.entries(this._files)) {
+      await this._zip.addFile(path, data);
+    }
+    const bytes = await this._zip.build();
+    return new Blob([bytes], { type: 'application/zip' });
+  }
+};
+const Encoding = {
+  detect: (bytes) => detectEncoding(bytes),
+  convert: (input, opts) => {
+    if (opts.to === 'UNICODE') {
+      const str = decodeSJIS(input instanceof Uint8Array ? input : new Uint8Array(input));
+      return Array.from(str).map(c => c.charCodeAt(0));
+    }
+    if (opts.to === 'SJIS') {
+      const str = String.fromCharCode(...(Array.isArray(input) ? input : Array.from(input)));
+      return Array.from(encodeSJIS(str));
+    }
+    return input;
+  },
+  codeToString: (arr) => arr.map(c => String.fromCharCode(c)).join(''),
+  stringToCode: (str) => Array.from(str).map(c => c.charCodeAt(0))
+};
+</script>
+<script>
+// ── Diccionario de conversión (romaji ↔ hiragana) ──
+const HIR = {
+  'shi':'し','sha':'しゃ','shu':'しゅ','she':'しぇ','sho':'しょ',
+  'chi':'ち','cha':'ちゃ','chu':'ちゅ','che':'ちぇ','cho':'ちょ',
+  'tsu':'つ','tsa':'つぁ','tsi':'つぃ','tse':'つぇ','tso':'つぉ',
+  'tyi':'てぃ','tyu':'てゅ','dyi':'でぃ','dyu':'でゅ','dzu':'づ','dzi':'ぢ',
+  'kya':'きゃ','kyu':'きゅ','kye':'きぇ','kyo':'きょ',
+  'gya':'ぎゃ','gyu':'ぎゅ','gye':'ぎぇ','gyo':'ぎょ',
+  'nya':'にゃ','nyu':'にゅ','nye':'にぇ','nyo':'にょ',
+  'hya':'ひゃ','hyu':'ひゅ','hye':'ひぇ','hyo':'ひょ',
+  'bya':'びゃ','byu':'びゅ','bye':'びぇ','byo':'びょ',
+  'pya':'ぴゃ','pyu':'ぴゅ','pye':'ぴぇ','pyo':'ぴょ',
+  'mya':'みゃ','myu':'みゅ','mye':'みぇ','myo':'みょ',
+  'rya':'りゃ','ryu':'りゅ','rye':'りぇ','ryo':'りょ',
+  'fya':'ふゃ','fyu':'ふゅ',
+  'ka':'か','ki':'き','ku':'く','ke':'け','ko':'こ',
+  'ga':'が','gi':'ぎ','gu':'ぐ','ge':'げ','go':'ご',
+  'sa':'さ','si':'すぃ','su':'す','se':'せ','so':'そ',
+  'za':'ざ','zi':'ずぃ','zu':'ず','ze':'ぜ','zo':'ぞ',
+  'ta':'た','ti':'てぃ','tu':'とぅ','te':'て','to':'と',
+  'da':'だ','di':'でぃ','du':'どぅ','de':'で','do':'ど',
+  'na':'な','ni':'に','nu':'ぬ','ne':'ね','no':'の',
+  'ha':'は','hi':'ひ','hu':'ほぅ','he':'へ','ho':'ほ',
+  'ba':'ば','bi':'び','bu':'ぶ','be':'べ','bo':'ぼ',
+  'pa':'ぱ','pi':'ぴ','pu':'ぷ','pe':'ぺ','po':'ぽ',
+  'ma':'ま','mi':'み','mu':'む','me':'め','mo':'も',
+  'ra':'ら','ri':'り','ru':'る','re':'れ','ro':'ろ',
+  'wa':'わ','wi':'うぃ','wu':'うぅ','we':'うぇ','wo':'うぉ',
+  'ya':'や','yu':'ゆ','ye':'いぇ','yo':'よ','yi':'いぃ',
+  'fa':'ふぁ','fi':'ふぃ','fu':'ふ','fe':'ふぇ','fo':'ふぉ',
+  'ja':'じゃ','ji':'じ','ju':'じゅ','je':'じぇ','jo':'じょ',
+  'a':'あ','i':'い','u':'う','e':'え','o':'お','n':'ん'
+};
+const ROM = {};
+Object.entries(HIR).forEach(([r,h]) => { if(!ROM[h]) ROM[h] = r; });
+const HIR_KEYS = Object.keys(HIR).sort((a,b)=>b.length-a.length);
+const ROM_KEYS = Object.keys(ROM).sort((a,b)=>b.length-a.length);
+
+let currentMode = 'toHiragana';
+let allFiles = [];
+
+function setMode(m) { currentMode = m; document.querySelectorAll('.mode-btn').forEach((b,i)=> b.classList.toggle('active', (m==='toHiragana'&&i===0)||(m==='toRomaji'&&i===1))); }
+function handleDragOver(e){e.preventDefault();document.getElementById('dropzone').classList.add('drag-over');}
+function handleDragLeave(){document.getElementById('dropzone').classList.remove('drag-over');}
+function handleDrop(e){e.preventDefault();handleDragLeave();if(e.dataTransfer.files.length)handleFiles(e.dataTransfer.files);}
+async function handleFiles(files){
+  const rawList = Array.from(files);
+  clearLog();
+
+  if (rawList.length === 1 && rawList[0].name.toLowerCase().endsWith('.zip')) {
+    const zipFile = rawList[0];
+    log('Leyendo archivo ZIP: ' + zipFile.name + '...', 'info');
+    try {
+      allFiles = await extractZipFiles(zipFile);
+    } catch (e) {
+      log('✗ Error al abrir ZIP: ' + e.message, 'err');
+      return;
+    }
+  } else {
+    allFiles = rawList;
+  }
+
+  const wav=allFiles.filter(f=>f.name.toLowerCase().endsWith('.wav')).length;
+  const frq=allFiles.filter(f=>f.name.toLowerCase().endsWith('.frq')).length;
+  const oto=allFiles.filter(f=>f.name.toLowerCase()==='oto.ini').length;
+  let folder='(carpeta)';
+  for(const f of allFiles) if(f.webkitRelativePath){folder=f.webkitRelativePath.split('/')[0];break;}
+  document.getElementById('folderName').textContent=folder;
+  document.getElementById('folderCount').textContent=wav+' .wav  |  '+frq+' .frq  |  '+oto+' oto.ini  |  '+allFiles.length+' total';
+  document.getElementById('folderInfo').classList.add('visible');
+  document.getElementById('convertBtn').disabled=false;
+  clearLog(); log('Carpeta: '+folder,'info');
+  if(!oto) log('⚠ No se encontró oto.ini','warn');
+}
+function clearFolder(){ allFiles=[]; document.getElementById('folderInput').value=''; document.getElementById('zipInput').value=''; ['folderInfo','stats','downloadSection'].forEach(id=>document.getElementById(id).classList.remove('visible')); document.getElementById('convertBtn').disabled=true; }
+function clearLog(){ document.getElementById('logContent').innerHTML=''; }
+function log(msg,type=''){ const el=document.getElementById('logContent'); const s=document.createElement('span'); s.className='log-line '+type; s.textContent=msg; el.appendChild(s); el.scrollTop=el.scrollHeight; }
+
+function romajiToHiragana(str){
+  let result='', i=0;
+  const low=str.toLowerCase();
+  while(i<low.length){
+    let matched=false;
+    for(const k of HIR_KEYS){
+      if(low.startsWith(k,i)){ result+=HIR[k]; i+=k.length; matched=true; break; }
+    }
+    if(!matched){ result+=str[i]; i++; }
+  }
+  return result;
+}
+function hiraganaToRomaji(str){
+  let result='', i=0;
+  while(i<str.length){
+    let matched=false;
+    for(const k of ROM_KEYS){
+      if(str.startsWith(k,i)){ result+=ROM[k]; i+=k.length; matched=true; break; }
+    }
+    if(!matched){ result+=str[i]; i++; }
+  }
+  return result;
+}
+
+// ── Conversión inteligente: solo cambia fragmentos puros, respeta separadores ──
+function convertTextSmart(text, mode) {
+  if (!text) return text;
+  const parts = text.split(/([\s\-_]+)/);
+  const converted = parts.map(part => {
+    if (/^[\s\-_]+$/.test(part)) return part;
+    const isRomaji = /^[a-z]+$/i.test(part);
+    const isHiragana = /^[ぁ-ん]+$/.test(part);
+    if (mode === 'toHiragana' && isRomaji) return romajiToHiragana(part.toLowerCase());
+    if (mode === 'toRomaji' && isHiragana) return hiraganaToRomaji(part);
+    return part;
+  });
+  return converted.join('');
+}
+function cvt(s){ return convertTextSmart(s, currentMode); }
+
+function convertOtoLine(line){
+  const trimmed = line.trim();
+  if (!trimmed || trimmed.startsWith('//') || trimmed.startsWith('#')) return line;
+  const eqIdx = trimmed.indexOf('=');
+  if (eqIdx === -1) return line;
+  const filepart = trimmed.slice(0, eqIdx);
+  const rest = trimmed.slice(eqIdx+1);
+  const commaIdx = rest.indexOf(',');
+  const alias = commaIdx>=0 ? rest.slice(0,commaIdx) : rest;
+  const params = commaIdx>=0 ? rest.slice(commaIdx) : '';
+  const dotIdx = filepart.lastIndexOf('.');
+  const fnBase = dotIdx>=0 ? filepart.slice(0,dotIdx) : filepart;
+  const fnExt  = dotIdx>=0 ? filepart.slice(dotIdx) : '';
+  const newFilename = cvt(fnBase) + fnExt;
+  const newAlias = cvt(alias);
+  return newFilename + '=' + newAlias + params;
+}
+
+function decodeAuto(arrayBuffer){
+  const bytes = new Uint8Array(arrayBuffer);
+  try {
+    const unicodeArray = Encoding.convert(bytes, { to:'UNICODE', from:'AUTO' });
+    return Encoding.codeToString(unicodeArray);
+  } catch(e){
+    try {
+      return decodeSJIS(bytes);
+    } catch(e2){
+      try {
+        return new TextDecoder('utf-8').decode(arrayBuffer);
+      } catch(e3){
+        return '';
+      }
+    }
+  }
+}
+function encodeForUTAU(str, originalEncoding){
+  try {
+    const unicodeArray = Encoding.stringToCode(str);
+    const targetEnc = (originalEncoding==='UTF8'||originalEncoding==='UTF-8') ? 'UTF8' : 'SJIS';
+    return new Uint8Array(Encoding.convert(unicodeArray, { to:targetEnc, from:'UNICODE' }));
+  } catch(e){
+    return encodeSJIS(str);
+  }
+}
+
+async function convert(){
+  if(!allFiles.length) return;
+  const btn = document.getElementById('convertBtn');
+  btn.disabled=true; btn.textContent='CONVIRTIENDO...';
+  document.getElementById('logDot').classList.add('active');
+  clearLog();
+  ['stats','downloadSection'].forEach(id=>document.getElementById(id).classList.remove('visible'));
+  log('Iniciando conversión...','info');
+  let wavOk=0, frqOk=0, otoLines=0, errs=0;
+  const zip = new JSZip();
+  let baseFolder='voicebank';
+  for(const f of allFiles) if(f.webkitRelativePath){ baseFolder=f.webkitRelativePath.split('/')[0]; break; }
+  for(const file of allFiles){
+    if(!file.name.includes('.') && file.size===0) continue;
+    try{
+      const relPath = file.webkitRelativePath || file.name;
+      const parts = relPath.split('/');
+      const fullName = parts[parts.length-1];
+      if(!fullName) continue;
+      const lastDot = fullName.lastIndexOf('.');
+      const ext = lastDot>=0 ? fullName.slice(lastDot).toLowerCase() : '';
+      const nameOnly = lastDot>=0 ? fullName.slice(0,lastDot) : fullName;
+      if(ext === '.wav'){
+        const newName = cvt(nameOnly)+'.wav';
+        parts[parts.length-1] = newName;
+        zip.file(parts.join('/'), await file.arrayBuffer(), { binary: true, compression: 'STORE' });
+        if(newName!==fullName){ log('✓ '+fullName+' → '+newName,'ok'); wavOk++; }
+      } else if(ext === '.frq'){
+        let newName;
+        if(nameOnly.endsWith('_wav')) newName = cvt(nameOnly.slice(0,-4))+'_wav.frq';
+        else newName = cvt(nameOnly)+'.frq';
+        parts[parts.length-1] = newName;
+        zip.file(parts.join('/'), await file.arrayBuffer(), { binary: true, compression: 'STORE' });
+        if(newName!==fullName) frqOk++;
+      } else if(fullName.toLowerCase() === 'oto.ini'){
+        log('─── Procesando oto.ini ───','section');
+        const buf = await file.arrayBuffer();
+        const bytes = new Uint8Array(buf);
+        let detectedEnc = 'SJIS';
+        try{ detectedEnc = Encoding.detect(bytes) || 'SJIS'; } catch(e){}
+        log('Encoding: '+detectedEnc,'info');
+        const text = decodeAuto(buf);
+        const lines = text.split(/\r?\n/);
+        let converted = 0;
+        const newLines = lines.map(line => { const newLine = convertOtoLine(line); if(newLine!==line) converted++; return newLine; });
+        let shown=0;
+        for(let i=0;i<lines.length&&shown<5;i++){
+          if(newLines[i]!==lines[i]){ log('  '+lines[i].trim().slice(0,35)+' → '+newLines[i].trim().slice(0,35),'ok'); shown++; }
+        }
+        if(converted>5) log('  ... y '+(converted-5)+' más','ok');
+        log(converted+' de '+lines.length+' líneas convertidas','info');
+        otoLines += converted;
+        const outputText = newLines.join('\r\n');
+        const savedBytes = encodeForUTAU(outputText, detectedEnc);
+        parts[parts.length-1] = 'oto.ini';
+        zip.file(parts.join('/'), savedBytes, { binary: true, compression: 'STORE' });
+        log('✓ oto.ini guardado correctamente','ok');
+      } else {
+        zip.file(relPath, await file.arrayBuffer(), { binary: true, compression: 'STORE' });
+      }
+    } catch(e){
+      log('✗ Error en '+file.name+': '+e.message,'err');
+      errs++;
+    }
+  }
+  log('',''); log('─── Resumen ───','section');
+  log(wavOk+' .wav  |  '+frqOk+' .frq  |  '+otoLines+' líneas oto.ini','ok');
+  if(errs) log(errs+' errores','err');
+  document.getElementById('statWav').textContent=wavOk;
+  document.getElementById('statFrq').textContent=frqOk;
+  document.getElementById('statOto').textContent=otoLines;
+  document.getElementById('statErr').textContent=errs;
+  document.getElementById('stats').classList.add('visible');
+  const blob = await zip.generateAsync({type:'blob', compression: 'STORE'});
+  const link = document.getElementById('downloadLink');
+  link.href = URL.createObjectURL(blob);
+  link.download = baseFolder+(currentMode==='toHiragana'?'_hiragana':'_romaji')+'.zip';
+  document.getElementById('downloadSection').classList.add('visible');
+  document.getElementById('logDot').classList.remove('active');
+  btn.disabled=false;
+  btn.innerHTML='<span class="shimmer"></span>CONVERTIR DE NUEVO';
+}
+</script>
+
+<button class="about-btn" onclick="document.getElementById('aboutModal').classList.add('visible')">✦ Acerca de / About / について</button>
+<div class="modal-overlay" id="aboutModal" onclick="if(event.target===this)this.classList.remove('visible')">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">UTAU Voicebank Converter</div>
+        <div class="modal-subtitle">✦ OFFLINE · FREE · OPEN ✦</div>
+      </div>
+      <button class="modal-close" onclick="document.getElementById('aboutModal').classList.remove('visible')">✕</button>
+    </div>
+    <div class="lang-tabs">
+      <button class="lang-tab active" onclick="setLang('es', event)">🇪🇸 Español</button>
+      <button class="lang-tab" onclick="setLang('en', event)">🇬🇧 English</button>
+      <button class="lang-tab" onclick="setLang('ja', event)">🇯🇵 日本語</button>
+    </div>
+    <div class="lang-content visible" id="lang-es">
+      <h3>¿Qué hace este programa?</h3>
+      <p>Convierte los archivos de una voicebank de UTAU entre romaji y hiragana. Funciona completamente sin internet y sin instalar nada.</p>
+      <h3>¿Qué archivos convierte?</h3>
+      <p>✦ <code>.wav</code> — renombra los archivos de audio<br>✦ <code>.frq</code> — renombra los archivos de pitch<br>✦ <code>oto.ini</code> — convierte el nombre del archivo y el alias en cada línea, respetando Shift-JIS</p>
+      <h3>Cómo usarlo</h3>
+      <ol class="steps"><li data-n="1.">Selecciona el modo: <code>Romaji → ひらがな</code> o al revés</li><li data-n="2.">Haz clic en el recuadro o arrastra tu carpeta o archivo .ZIP de voicebank</li><li data-n="3.">Presiona <code>CONVERTIR VOICEBANK</code></li><li data-n="4.">Descarga el ZIP con la voicebank convertida</li><li data-n="5.">Extrae el ZIP y reemplaza tu carpeta en <code>UTAU\voice\</code></li></ol>
+      <h3>Nota</h3>
+      <p>Los caracteres especiales como <code>カ゜</code> o <code>キ゜</code> no se convierten porque son sonidos únicos sin equivalente en hiragana.</p>
+      <div class="credit">Hecho con ♥ para la comunidad de UTAU<br>Por <a href="https://twitter.com/Vee_cxvi" target="_blank">@Vee_cxvi</a> · Artista y usuaria de UTAU<br>Diccionario basado en el oto.ini de <strong>Defoko (uta)</strong><br>Herramienta creada explorando con <strong>Claude (Anthropic)</strong> y refinada con <strong>DeepSeek</strong><br>Versión 2.0 · 2026 · Soporte para todos los tipos de voicebanks</div>
+    </div>
+    <div class="lang-content" id="lang-en">
+      <h3>What does this do?</h3>
+      <p>Converts UTAU voicebank files between romaji and hiragana. Works completely offline — no internet, no installation needed.</p>
+      <h3>What files does it convert?</h3>
+      <p>✦ <code>.wav</code> — renames audio files<br>✦ <code>.frq</code> — renames pitch map files<br>✦ <code>oto.ini</code> — converts both the filename and alias on each line, preserving Shift-JIS encoding</p>
+      <h3>How to use</h3>
+      <ol class="steps"><li data-n="1.">Choose mode: <code>Romaji → ひらがな</code> or reverse</li><li data-n="2.">Click the box or drag your voicebank folder or .ZIP file into it</li><li data-n="3.">Press <code>CONVERT VOICEBANK</code></li><li data-n="4.">Download the ZIP with your converted voicebank</li><li data-n="5.">Extract the ZIP and replace your folder in <code>UTAU\voice\</code></li></ol>
+      <h3>Note</h3>
+      <p>Special characters like <code>カ゜</code> or <code>キ゜</code> are not converted because they are unique sounds with no hiragana equivalent.</p>
+      <div class="credit">Made with ♥ for the UTAU community<br>By <a href="https://twitter.com/Vee_cxvi" target="_blank">@Vee_cxvi</a> · Artist & UTAU user<br>Dictionary based on <strong>Defoko (uta)</strong>'s oto.ini<br>Built by exploring with <strong>Claude (Anthropic)</strong> and refined with <strong>DeepSeek</strong><br>Version 2.0 · 2026 · Supports all voicebank types</div>
+    </div>
+    <div class="lang-content" id="lang-ja">
+      <h3>このツールについて</h3>
+      <p>UTAUの音源ファイルをローマ字とひらがなの間で変換するツールです。インターネット不要・インストール不要で動作します。</p>
+      <h3>変換できるファイル</h3>
+      <p>✦ <code>.wav</code> — 音声ファイルの名前を変換<br>✦ <code>.frq</code> — ピッチファイルの名前を変換<br>✦ <code>oto.ini</code> — 各行のファイル名とエイリアスを変換（Shift-JIS対応）</p>
+      <h3>使い方</h3>
+      <ol class="steps"><li data-n="1.">変換モードを選択：<code>ローマ字 → ひらがな</code> または逆</li><li data-n="2.">音源フォルダまたはZIPファイルをボックスにドラッグするかクリックして選択</li><li data-n="3."><code>CONVERT VOICEBANK</code> ボタンを押す</li><li data-n="4.">変換済み音源のZIPをダウンロード</li><li data-n="5.">ZIPを展開して <code>UTAU\voice\</code> のフォルダと差し替える</li></ol>
+      <h3>注意</h3>
+      <p><code>カ゜</code>や<code>キ゜</code>などの特殊文字は、ひらがなに対応する文字がないため変換されません。</p>
+      <div class="credit">UTAUコミュニティのために ♥ を込めて制作<br>制作者：<a href="https://twitter.com/Vee_cxvi" target="_blank">@Vee_cxvi</a> · アーティスト＆UTAU使い<br>辞書は <strong>Defoko（uta）</strong> の oto.ini を基に作成<br><strong>Claude (Anthropic)</strong> と <strong>DeepSeek</strong> を活用して開発<br>バージョン 2.0 · 2026年 · すべての音源タイプに対応</div>
+    </div>
+  </div>
+</div>
+
+<script>
+function setLang(lang, ev) {
+  document.querySelectorAll('.lang-content').forEach(el => el.classList.remove('visible'));
+  document.querySelectorAll('.lang-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('lang-' + lang).classList.add('visible');
+  if (ev && ev.target) ev.target.classList.add('active');
+}
+</script>
+
+</body>
+</html>
